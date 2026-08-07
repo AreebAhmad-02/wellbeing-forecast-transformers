@@ -5,6 +5,7 @@ the mean mood over the next H days.
     naive      mean of the last 7 days of mood (the number to beat)
     ridge      ridge regression on summary features
     hgb        gradient boosting on summary features (accepts NaN natively)
+    patchtst   small PatchTST-style transformer, trained on your data
 """
 import warnings
 import numpy as np
@@ -70,4 +71,74 @@ class HGB:
         return self.m_.predict(featurize(X))
 
 
-REGISTRY = {c.name: c for c in (Naive, Ridge, HGB)}
+class PatchTST:
+    """Channel-independent patch transformer (after Nie et al., 2023, 'A Time
+    Series is Worth 64 Words'). Each channel's 21-day history is cut into
+    overlapping 3-day patches; a shared transformer encodes each channel; the
+    concatenated encodings feed a linear head. Small on purpose: with ~20
+    people a large model just memorises them."""
+    name = "patchtst"
+    accepts_nan = False
+
+    def __init__(self, patch_len=3, stride=1, d_model=32, n_heads=4, n_layers=2,
+                 dropout=0.2, epochs=60, lr=1e-3, wd=1e-2, batch=64, seed=0):
+        self.kw = dict(patch_len=patch_len, stride=stride, d_model=d_model,
+                       n_heads=n_heads, n_layers=n_layers, dropout=dropout)
+        self.epochs, self.lr, self.wd, self.batch, self.seed = epochs, lr, wd, batch, seed
+
+    def _net(self, L, C):
+        import torch
+        import torch.nn as nn
+        kw = self.kw
+
+        class Net(nn.Module):
+            def __init__(s):
+                super().__init__()
+                s.pl, s.st = kw["patch_len"], kw["stride"]
+                P = (L - s.pl) // s.st + 1
+                D = kw["d_model"]
+                s.embed = nn.Linear(s.pl, D)
+                s.pos = nn.Parameter(torch.zeros(1, P, D))
+                layer = nn.TransformerEncoderLayer(D, kw["n_heads"], dim_feedforward=2 * D,
+                                                   dropout=kw["dropout"], batch_first=True)
+                s.enc = nn.TransformerEncoder(layer, kw["n_layers"])
+                s.head = nn.Sequential(nn.Dropout(kw["dropout"]), nn.Linear(C * P * D, 1))
+
+            def forward(s, x):                       # x: (B, L, C)
+                B, _, C_ = x.shape
+                p = x.permute(0, 2, 1).unfold(-1, s.pl, s.st)   # (B, C, P, pl)
+                z = s.embed(p) + s.pos                          # (B, C, P, D)
+                z = s.enc(z.reshape(B * C_, z.shape[2], z.shape[3]))
+                return s.head(z.reshape(B, -1)).squeeze(-1)
+
+        return Net()
+
+    def fit(self, X, y):
+        import torch
+        torch.manual_seed(self.seed)
+        self.mu_, self.sd_ = X.mean((0, 1)), X.std((0, 1)) + 1e-6
+        self.ym_, self.ys_ = float(y.mean()), float(y.std() + 1e-6)
+        Xt = torch.tensor((X - self.mu_) / self.sd_, dtype=torch.float32)
+        yt = torch.tensor((y - self.ym_) / self.ys_, dtype=torch.float32)
+        self.net_ = self._net(X.shape[1], X.shape[2])
+        opt = torch.optim.AdamW(self.net_.parameters(), lr=self.lr, weight_decay=self.wd)
+        loss_fn = torch.nn.MSELoss()
+        for _ in range(self.epochs):
+            self.net_.train()
+            perm = torch.randperm(len(Xt))
+            for i in range(0, len(Xt), self.batch):
+                b = perm[i:i + self.batch]
+                opt.zero_grad()
+                loss_fn(self.net_(Xt[b]), yt[b]).backward()
+                opt.step()
+        return self
+
+    def predict(self, X):
+        import torch
+        self.net_.eval()
+        with torch.no_grad():
+            Xt = torch.tensor((X - self.mu_) / self.sd_, dtype=torch.float32)
+            return self.net_(Xt).numpy() * self.ys_ + self.ym_
+
+
+REGISTRY = {c.name: c for c in (Naive, Ridge, HGB, PatchTST)}
