@@ -6,6 +6,7 @@ the mean mood over the next H days.
     ridge      ridge regression on summary features
     hgb        gradient boosting on summary features (accepts NaN natively)
     patchtst   small PatchTST-style transformer, trained on your data
+    chronos    pretrained Chronos-Bolt, zero-shot, on the mood channel
 """
 import warnings
 import numpy as np
@@ -141,4 +142,30 @@ class PatchTST:
             return self.net_(Xt).numpy() * self.ys_ + self.ym_
 
 
-REGISTRY = {c.name: c for c in (Naive, Ridge, HGB, PatchTST)}
+class ChronosZeroShot:
+    """Pretrained Chronos-Bolt applied to the (imputed) mood channel only, no
+    training. Needs `pip install chronos-forecasting` and internet access to
+    download the weights from Hugging Face on first use."""
+    name = "chronos"
+    accepts_nan = False
+
+    def __init__(self, model="amazon/chronos-bolt-tiny", horizon=7):
+        self.model, self.H = model, horizon
+
+    def fit(self, X, y):
+        return self                      # zero-shot: nothing to train
+
+    def predict(self, X):
+        import torch
+        from chronos import BaseChronosPipeline
+        if not hasattr(self, "pipe_"):
+            self.pipe_ = BaseChronosPipeline.from_pretrained(
+                self.model, device_map="cpu", torch_dtype=torch.float32)
+        ctx = torch.tensor(X[:, :, MOOD_IDX], dtype=torch.float32)
+        q, _ = self.pipe_.predict_quantiles(context=ctx, prediction_length=self.H,
+                                            quantile_levels=[0.1, 0.5, 0.9])
+        self.last_quantiles_ = q.numpy()          # (N, H, 3): keep for uncertainty
+        return q[:, :, 1].mean(dim=1).numpy()
+
+
+REGISTRY = {c.name: c for c in (Naive, Ridge, HGB, PatchTST, ChronosZeroShot)}
