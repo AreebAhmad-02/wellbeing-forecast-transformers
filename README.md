@@ -1,3 +1,17 @@
+# Wellbeing Forecast Transformers
+
+Forecast next-week mood from a **daily self-report form** (mood, eating, going out, social
+contact, caffeine) and, later, **passive phone/wearable sensors**. Phase 1 builds a baseline
+from the form alone, before any app exists; Phase 2 measures what the app's sensors add.
+The extension adds missing-data handling (SAITS), a transformer forecaster (PatchTST-style)
+and a pretrained forecaster (Chronos). See [docs/extension_plan.md](docs/extension_plan.md).
+
+> Forked from [CharalamposGiannakis/smartphone-mood-prediction](https://github.com/CharalamposGiannakis/smartphone-mood-prediction) (MIT).
+> Everything below the line is the original project's README and describes its original
+> smartphone-only study and notebooks.
+
+---
+
 # Smartphone Mood Prediction
 
 Predicting next-day mood from smartphone sensor data for depression monitoring. Built on a real clinical dataset of 27 patients tracked over ~2 months, with 19 sensor variables (mood self-reports, physical activity, screen time, app usage, arousal, valence). The pipeline transforms raw timestamped events into daily features using sliding windows and compares XGBoost (flat features) against LSTM (raw sequences) under walk-forward temporal cross-validation.
