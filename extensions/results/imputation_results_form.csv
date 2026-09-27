@@ -1,0 +1,9 @@
+split,imputer,rmse_masked
+people,ffill,1.078
+people,linear,0.956
+people,mean,1.023
+people,none,
+time,ffill,1.1
+time,linear,0.983
+time,mean,1.12
+time,none,
