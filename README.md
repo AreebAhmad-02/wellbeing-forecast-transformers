@@ -129,4 +129,6 @@ notebooks/ src/ figures/ outputs/   original upstream project
 - Nie et al. *A Time Series is Worth 64 Words (PatchTST).* ICLR 2023. [arXiv:2211.14730](https://arxiv.org/abs/2211.14730)
 - Ansari et al. *Chronos: Learning the Language of Time Series.* 2024. [arXiv:2403.07815](https://arxiv.org/abs/2403.07815)
 
-MIT licensed ([LICENSE](LICENSE)). Built on [CharalamposGiannakis/smartphone-mood-prediction](https://github.com/CharalamposGiannakis/smartphone-mood-prediction) 
+- [CharalamposGiannakis/smartphone-mood-prediction](https://github.com/CharalamposGiannakis/smartphone-mood-prediction) 
+
+ MIT licensed ([LICENSE](LICENSE))
