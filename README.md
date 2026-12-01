@@ -7,6 +7,8 @@ Forecast a person's mood over the **next 7 days** from the **last 21 days** of d
 
 > **Status: pipeline stage.** Nothing has been run on real participants. Everything was tested only on a **synthetic toy dataset**, which checks that the code runs and says nothing about real people. SAITS, PatchTST and Chronos are written but **not yet run**.
 
+
+
 ## Installation
 
 ```bash
@@ -29,19 +31,19 @@ All commands run from the `extensions/` folder. The default data is the syntheti
 python run_experiments.py --features form,sensors,both
 ```
 
-**Experiment 1: missing-data handling (needs `torch pypots` for SAITS):**
+**Experiment 1: missing-data handling (needs** `torch pypots` **for SAITS):**
 
 ```bash
 python experiments/01_imputation.py
 ```
 
-**Experiment 2: transformer forecasting (needs `torch`):**
+**Experiment 2: transformer forecasting (needs** `torch`**):**
 
 ```bash
 python experiments/02_transformer_forecast.py
 ```
 
-**Experiment 3: Chronos zero-shot (needs `torch chronos-forecasting` and internet on first run):**
+**Experiment 3: Chronos zero-shot (needs** `torch chronos-forecasting` **and internet on first run):**
 
 ```bash
 python experiments/03_pretrained_chronos.py
@@ -57,25 +59,29 @@ python run_experiments.py --features form,both \
 
 **Options** (same for every script):
 
-| Flag | Meaning | Default |
-|---|---|---|
-| `--features` | `form`, `sensors`, `both` (comma list runs each) | `both` |
-| `--splits` | `people` (unseen person), `time` (future weeks) | `people,time` |
-| `--data` | path to your daily panel CSV | toy dataset |
-| `--imputers` | `none,mean,ffill,linear,saits` | per experiment |
-| `--models` | `naive,ridge,hgb,patchtst,chronos` | per experiment |
-| `--L`, `--H` | history length and forecast horizon in days | `21`, `7` |
-| `--out` | output folder | `results/` or `results/<experiment>/` |
+
+| Flag         | Meaning                                          | Default                               |
+| ------------ | ------------------------------------------------ | ------------------------------------- |
+| `--features` | `form`, `sensors`, `both` (comma list runs each) | `both`                                |
+| `--splits`   | `people` (unseen person), `time` (future weeks)  | `people,time`                         |
+| `--data`     | path to your daily panel CSV                     | toy dataset                           |
+| `--imputers` | `none,mean,ffill,linear,saits`                   | per experiment                        |
+| `--models`   | `naive,ridge,hgb,patchtst,chronos`               | per experiment                        |
+| `--L`, `--H` | history length and forecast horizon in days      | `21`, `7`                             |
+| `--out`      | output folder                                    | `results/` or `results/<experiment>/` |
+
 
 **Outputs:** `forecast_results_<features>.csv` (MAE, RMSE and AUC for low mood per split, imputer and model) and `imputation_results_<features>.csv` (error on hidden cells). To use your own data, follow the data dictionary in [docs/extension_plan.md](docs/extension_plan.md).
 
 ## Experiments
 
-| # | Experiment | Technique | Script |
-|---|---|---|---|
-| 1 | Missing-data handling | none / mean / forward-fill / linear / **SAITS** transformer imputer | [`01_imputation.py`](extensions/experiments/01_imputation.py) |
-| 2 | Transformer forecasting | small **PatchTST**-style model, trained on our data | [`02_transformer_forecast.py`](extensions/experiments/02_transformer_forecast.py) |
-| 3 | Pretrained forecasting | **Chronos-Bolt**, zero-shot on the mood channel | [`03_pretrained_chronos.py`](extensions/experiments/03_pretrained_chronos.py) |
+
+| #   | Experiment              | Technique                                                           | Script                                                                            |
+| --- | ----------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1   | Missing-data handling   | none / mean / forward-fill / linear / **SAITS** transformer imputer | `[01_imputation.py](extensions/experiments/01_imputation.py)`                     |
+| 2   | Transformer forecasting | small **PatchTST**-style model, trained on our data                 | `[02_transformer_forecast.py](extensions/experiments/02_transformer_forecast.py)` |
+| 3   | Pretrained forecasting  | **Chronos-Bolt**, zero-shot on the mood channel                     | `[03_pretrained_chronos.py](extensions/experiments/03_pretrained_chronos.py)`     |
+
 
 Each experiment is compared with the same baselines: **naive** (mean of the last 7 days), **ridge** and **gradient boosting**. Method details, formulas and architecture diagrams are in [docs/methods.md](docs/methods.md).
 
@@ -85,21 +91,25 @@ Each experiment is compared with the same baselines: **naive** (mean of the last
 
 Forecast error (MAE, lower is better), feature set `both`:
 
-| Model | Unseen person | Future weeks |
-|---|---|---|
-| Naive (last 7 days) | **0.267** | **0.222** |
-| Ridge (linear imputation) | 0.339 | 0.371 |
-| Gradient boosting (no imputation) | 0.351 | 0.312 |
+
+| Model                             | Unseen person | Future weeks |
+| --------------------------------- | ------------- | ------------ |
+| Naive (last 7 days)               | **0.267**     | **0.222**    |
+| Ridge (linear imputation)         | 0.339         | 0.371        |
+| Gradient boosting (no imputation) | 0.351         | 0.312        |
+
 
 The naive baseline wins, so the learned models do not beat it on toy data. Linear interpolation recovers hidden values best of the simple imputers. Full tables: [docs/toy_results.md](docs/toy_results.md).
 
 ## Project phases and roadmap
 
-| Phase | Input | Question |
-|---|---|---|
-| **1. Form only** | daily form | how well does lifestyle alone forecast mood? (`--features form`) |
-| **2. Form + sensors** | form + sleep, steps, screen, places | what do the sensors add? (`--features both`) |
-| **3. Personalized** (planned) | longer history | per-person fine-tuning, conformal intervals, drift alerts |
+
+| Phase                         | Input                               | Question                                                         |
+| ----------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| **1. Form only**              | daily form                          | how well does lifestyle alone forecast mood? (`--features form`) |
+| **2. Form + sensors**         | form + sleep, steps, screen, places | what do the sensors add? (`--features both`)                     |
+| **3. Personalized** (planned) | longer history                      | per-person fine-tuning, conformal intervals, drift alerts        |
+
 
 Next: run SAITS, PatchTST and Chronos on the toy data, then on real participants.
 
@@ -111,10 +121,12 @@ docs/         methods.md, extension_plan.md, toy_results.md, original_project_re
 notebooks/ src/ figures/ outputs/   original upstream project
 ```
 
+
+
 ## References
 
 - Du, Cote, Liu. *SAITS: Self-Attention-based Imputation for Time Series.* 2023. [arXiv:2202.08516](https://arxiv.org/abs/2202.08516)
 - Nie et al. *A Time Series is Worth 64 Words (PatchTST).* ICLR 2023. [arXiv:2211.14730](https://arxiv.org/abs/2211.14730)
 - Ansari et al. *Chronos: Learning the Language of Time Series.* 2024. [arXiv:2403.07815](https://arxiv.org/abs/2403.07815)
 
-MIT licensed ([LICENSE](LICENSE)). Built on [CharalamposGiannakis/smartphone-mood-prediction](https://github.com/CharalamposGiannakis/smartphone-mood-prediction) (MIT); its original README is kept at [docs/original_project_readme.md](docs/original_project_readme.md).
+MIT licensed ([LICENSE](LICENSE)). Built on [CharalamposGiannakis/smartphone-mood-prediction](https://github.com/CharalamposGiannakis/smartphone-mood-prediction) 
