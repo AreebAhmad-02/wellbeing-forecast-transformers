@@ -114,7 +114,7 @@ leaves all its fields empty; the toy data simulates this (12% of days).
 | Component | Status |
 |---|---|
 | Windows, splits, imputers (mean, ffill, linear), naive, ridge, gradient boosting | Tested on the toy file (`tests/`) |
-| SAITS imputer, PatchTST, Chronos | Written and syntax-checked, **not yet run** (need PyTorch, PyPOTS and Hugging Face access). Run them one at a time. |
+| SAITS imputer, PatchTST, Chronos | Run end to end on the toy file (CPU, `experiments/01` to `03`). Results are toy-data only; not yet run on real participants. |
 
 If PyPOTS' API differs in your installed version, only `SAITSImpute` needs editing.
 

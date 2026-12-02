@@ -5,7 +5,7 @@ Forecast a person's mood over the **next 7 days** from the **last 21 days** of d
 1. **Unseen person:** does it work for someone the model has never seen?
 2. **Future weeks:** does it keep working for the same person as time passes?
 
-> **Status: pipeline stage.** Nothing has been run on real participants. Everything was tested only on a **synthetic toy dataset**, which checks that the code runs and says nothing about real people. SAITS, PatchTST and Chronos are written but **not yet run**.
+> **Status: pipeline stage.** Nothing has been run on real participants. Everything was tested only on a **synthetic toy dataset**, which checks that the code runs and says nothing about real people. SAITS, PatchTST and Chronos have run on the toy data only.
 
 
 
@@ -85,21 +85,32 @@ python run_experiments.py --features form,both \
 
 Each experiment is compared with the same baselines: **naive** (mean of the last 7 days), **ridge** and **gradient boosting**. Method details, formulas and architecture diagrams are in [docs/methods.md](docs/methods.md).
 
-## Results so far on limited data
+## Results so far (toy data only)
 
-20 simulated people x 56 days from `extensions/scripts/make_toy_dataset.py`. These numbers only show what the result tables look like; differences between models or feature sets reflect how the generator was written. Single run, no confidence intervals.
+20 simulated people x 56 days from `extensions/scripts/make_toy_dataset.py`, feature set `both`. These numbers show that every experiment runs end to end and what the result tables look like; differences between models reflect how the generator was written, not real people. Single run, no confidence intervals.
 
-Forecast error (MAE, lower is better), feature set `both`:
+**Experiment 1: imputation error on hidden cells** (15% of known cells hidden; standardized RMSE, lower is better):
 
+| Imputer | Unseen person | Future weeks |
+| --- | --- | --- |
+| **SAITS** | **0.835** | **0.850** |
+| Linear | 0.889 | 0.918 |
+| Forward-fill | 1.012 | 1.044 |
+| Mean | 1.044 | 1.129 |
 
-| Model                             | Unseen person | Future weeks |
-| --------------------------------- | ------------- | ------------ |
-| Naive (last 7 days)               | **0.267**     | **0.222**    |
-| Ridge (linear imputation)         | 0.339         | 0.371        |
-| Gradient boosting (no imputation) | 0.351         | 0.312        |
+SAITS recovers hidden values best, but forecast error barely changes with the imputer (naive MAE 0.27 to 0.28 across all of them).
 
+**Experiments 2 and 3: forecast error** (MAE, lower is better; all models on linearly imputed windows):
 
-The naive baseline wins, so the learned models do not beat it on toy data. Linear interpolation recovers hidden values best of the simple imputers. Full tables: [docs/toy_results.md](docs/toy_results.md).
+| Model | Unseen person | Future weeks |
+| --- | --- | --- |
+| Chronos-Bolt tiny (zero-shot) | **0.237** | **0.226** (ties naive) |
+| Naive (last 7 days) | 0.271 | **0.226** |
+| Gradient boosting | 0.345 | 0.281 |
+| Ridge | 0.339 | 0.371 |
+| PatchTST (trained) | 0.429 | 0.398 |
+
+Only the pretrained Chronos beats the naive baseline, and only for an unseen person. The trained PatchTST is the worst model in both splits: with about 20 people it overfits. Chronos also has a lower low-mood AUC than naive (0.89 vs 0.90, and 0.84 vs 0.91 for future weeks). Full tables: [docs/toy_results.md](docs/toy_results.md); raw output in `extensions/results/`.
 
 ## Project phases and roadmap
 
@@ -111,7 +122,7 @@ The naive baseline wins, so the learned models do not beat it on toy data. Linea
 | **3. Personalized** (planned) | longer history                      | per-person fine-tuning, conformal intervals, drift alerts        |
 
 
-Next: run SAITS, PatchTST and Chronos on the toy data, then on real participants.
+Next: run all three experiments on real participants, with repeats and confidence intervals.
 
 ## Repository layout
 
