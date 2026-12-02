@@ -85,7 +85,7 @@ python run_experiments.py --features form,both \
 
 Each experiment is compared with the same baselines: **naive** (mean of the last 7 days), **ridge** and **gradient boosting**. Method details, formulas and architecture diagrams are in [docs/methods.md](docs/methods.md).
 
-## Results so far (toy data only)
+## Results so far on limited data
 
 20 simulated people x 56 days from `extensions/scripts/make_toy_dataset.py`. These numbers only show what the result tables look like; differences between models or feature sets reflect how the generator was written. Single run, no confidence intervals.
 
